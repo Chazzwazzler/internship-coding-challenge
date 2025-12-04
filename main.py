@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Path, Query
 import requests
 
 import json
@@ -6,6 +6,13 @@ import json
 import math
 
 URL = "https://swapi.dev/api/"
+SECTIONS = {
+    "people":   {"default_key": "name"},
+    "planets":  {"default_key": "name"},
+    "starships":{"default_key": "name"},
+    "vehicles": {"default_key": "name"},
+    "films":    {"default_key": "title"},
+}
 
 app = FastAPI()
 
@@ -22,64 +29,29 @@ def sort_page(json_data, key: str):
         json_data['results'] = sorted(json_data['results'], key=lambda x: x.get(key, ''))
     return json_data
 
-def read_data(section: str): 
+def fetch(section: str): 
     response = requests.get(URL+section).json() 
     cleaned_response = clean_data(response) 
     return cleaned_response
 
-@app.get("/people/")
-def read_people(page: int = 1, key: str = "name"):
-    response = read_data(f"people/?page={page}")
-    response = sort_page(response,key)
-    return response
+@app.get("/{section}/")
+def read_collection(
+    section: str = Path(..., pattern="people|planets|starships|vehicles|films"),
+    page: int = Query(1, ge=1),
+    key: str = Query(None),
+):
+    if key is None:
+        key = SECTIONS[section]["default_key"]
 
-@app.get("/people/{item_id}")
-def read_person(item_id: int):
-    response = read_data("people/"+item_id)
-    return response
+    endpoint = f"{section}/?page={page}"
+    data = fetch(endpoint)
+    return sort_page(data, key)
 
-
-@app.get("/planets/")
-def read_planets(page: int = 1, key: str = "name"):
-    response = read_data(f"planets/?page={page}")
-    response = sort_page(response,key)
-    return response
-
-@app.get("/planets/{item_id}")
-def read_planet(item_id: int):
-    response = read_data("planets/"+item_id)
-    return response
-
-@app.get("/starships/")
-def read_starships(page: int = 1, key: str = "name"):
-    response = read_data(f"starships/?page={page}")
-    response = sort_page(response,key)
-    return response
-
-@app.get("/starships/{item_id}")
-def read_starship(item_id: int):
-    response = read_data("starships/"+item_id)
-    return response
-
-@app.get("/films/")
-def read_films(key: str = "title"):
-    response = read_data(f"films/")
-    response = sort_page(response,key)
-    return response
-
-@app.get("/films/{item_id}")
-def read_film(item_id: int):
-    response = read_data("films/"+item_id)
-    return response
-
-@app.get("/vehicles/")
-def read_vehicles(page: int = 1, key: str = "name"):
-    response = read_data(f"vehicles/?page={page}")
-    response = sort_page(response,key)
-    return response
-
-@app.get("/vehicles/{item_id}")
-def read_vehicle(item_id: int):
-    response = read_data("vehicles/"+item_id)
-    return response
+@app.get("/{section}/{item_id}")
+def read_item(
+    section: str = Path(..., pattern="people|planets|starships|vehicles|films"),
+    item_id: int = Path(..., ge=1),
+):
+    endpoint = f"{section}/{item_id}"
+    return fetch(endpoint)
 
