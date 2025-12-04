@@ -1,9 +1,5 @@
-from fastapi import FastAPI, Path, Query
+from fastapi import FastAPI, HTTPException, Path, Query
 import requests
-
-import json
-
-import math
 
 URL = "https://swapi.dev/api/"
 SECTIONS = {
@@ -29,10 +25,11 @@ def sort_page(json_data, key: str):
         json_data['results'] = sorted(json_data['results'], key=lambda x: x.get(key, ''))
     return json_data
 
-def fetch(section: str): 
-    response = requests.get(URL+section).json() 
-    cleaned_response = clean_data(response) 
-    return cleaned_response
+def fetch(section: str):
+    response = requests.get(URL + section)
+    if response.status_code != 200:
+        raise HTTPException(status_code=response.status_code, detail="SWAPI error")
+    return clean_data(response.json())
 
 @app.get("/{section}/")
 def read_collection(
