@@ -1,39 +1,54 @@
 from fastapi import FastAPI
 import requests
 
+import json
+
 URL = "https://swapi.dev/api/"
 
 app = FastAPI()
 
+def clean_data(data):
+    if isinstance(data, dict):
+        return {k: clean_data(v) for k, v in data.items() if v not in [None, "", [], {}]}
+    elif isinstance(data, list):
+        return [clean_data(item) for item in data if item not in [None, "", [], {}]]
+    else:
+        return data
+
+def read_data(section):
+    response = requests.get(URL+section).json()
+    cleaned_response = clean_data(response)
+    return cleaned_response
+
+
 @app.get("/people/")
 def read_people():
-    response = requests.get(URL+"people/")
-    return response.json()
+    response = read_data("people/")
+    return response
 
 @app.get("/people/{item_id}")
 def read_person(item_id):
-    response = requests.get(URL+"people/"+item_id)
-    return response.json()
+    response = read_data("people/"+item_id)
+    return response
 
 
 @app.get("/planets/")
 def read_planets():
-    response = requests.get(URL+"planets/")
-    return response.json()
+    response = read_data("planets/")
+    return response
 
 @app.get("/planets/{item_id}")
 def read_planet(item_id):
-    response = requests.get(URL+"planets/"+item_id)
-    return response.json()
-
+    response = read_data("planets/"+item_id)
+    return response
 
 @app.get("/starships/")
 def read_starships():
-    response = requests.get(URL+"starships/")
-    return response.json()
+    response = read_data("starships/")
+    return response
 
 @app.get("/starships/{item_id}")
 def read_starship(item_id):
-    response = requests.get(URL+"starships/"+item_id)
-    return response.json()
+    response = read_data("starships/"+item_id)
+    return response
 
